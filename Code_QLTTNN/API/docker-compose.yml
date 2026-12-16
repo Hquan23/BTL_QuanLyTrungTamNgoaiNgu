@@ -1,0 +1,61 @@
+services:
+  # 1. SQL Server - Database
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: qlttnn_db
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "TrungTam@2026Sql"
+      MSSQL_PID: Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    restart: unless-stopped
+
+  # 2. Redis - Cache
+  redis:
+    image: redis:7-alpine
+    container_name: qlttnn_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    restart: unless-stopped
+
+  # 3. MailHog - Test email
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    container_name: qlttnn_mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    restart: unless-stopped
+
+  # 4. ASP.NET Core Web API
+  api:
+    build:
+      context: .
+      dockerfile: API/Dockerfile
+    container_name: qlttnn_api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=QLTrungTamNgoaiNgu;User Id=sa;Password=TrungTam@2026Sql;TrustServerCertificate=True;Encrypt=False"
+
+      Redis__ConnectionString: "redis:6379"
+      Mail__Host: "mailhog"
+      Mail__Port: "1025"
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+      - redis
+      - mailhog
+    restart: unless-stopped
+
+volumes:
+  sqlserver_data:
+  redis_data:
