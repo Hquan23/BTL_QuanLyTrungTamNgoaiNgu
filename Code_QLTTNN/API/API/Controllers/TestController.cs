@@ -1,7 +1,9 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using DAL.Helper;
+using Microsoft.Data.SqlClient;
 namespace API.Controllers
+
 {
     [Route("api/[controller]")]
     [ApiController]
@@ -43,8 +45,26 @@ namespace API.Controllers
                 return StatusCode(500, new
                 {
                     message = "Kết nối Database thất bại!",
-                    error = ex.Message
+                    error = ex.ToString()
                 });
+            }
+        }
+        [HttpGet("database-direct")]
+        public IActionResult CheckDatabaseDirect()
+        {
+            // Sửa Server cho đúng với SQL Server của bạn
+            var cs = @"Server=LAPTOP-VC1MHS78\SQLEXPRESS;Database=TestDB;Trusted_Connection=True;TrustServerCertificate=True;";
+            try
+            {
+                using var conn = new SqlConnection(cs);
+                conn.Open();
+                using var cmd = new SqlCommand("SELECT COUNT(*) FROM dbo.TestTable", conn);
+                var count = cmd.ExecuteScalar();
+                return Ok(new { message = "Kết nối thành công", rows = count });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Kết nối thất bại", error = ex.ToString() });
             }
         }
     }
