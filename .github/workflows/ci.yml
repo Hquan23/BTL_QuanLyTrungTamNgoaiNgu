@@ -1,5 +1,5 @@
 
-name: CI - Quan Ly Trung Tam Ngoai Ngu
+name: CI-CD - Quan Ly Trung Tam Ngoai Ngu
 
 on:
   push:
@@ -10,43 +10,68 @@ on:
     branches:
       - main
 
+# Cap quyen cho GitHub Actions
+permissions:
+  contents: read
+  packages: write
+
 jobs:
   build:
     name: Build and Test .NET 8
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Lay ma nguon tu GitHub
+      # 1. Lay ma nguon
       - name: Checkout source code
         uses: actions/checkout@v4
 
-      # 2. Cai dat .NET 8
+      # 2. Cai .NET 8
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
 
-      # 3. Restore thu vien
+      # 3. Restore
       - name: Restore dependencies
         run: dotnet restore Code_QLTTNN/API/BTL_27.sln
 
-      # 4. Build Solution
+      # 4. Build
       - name: Build solution
         run: dotnet build Code_QLTTNN/API/BTL_27.sln --configuration Release --no-restore
 
-      # 5. Chay kiem thu
+      # 5. Test
       - name: Run tests
         run: dotnet test Code_QLTTNN/API/BTL_27.sln --configuration Release --no-build
 
-      # 6. Cai dat Docker Buildx
+      # 6. Docker Buildx
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # 7. Build Docker Image de kiem tra
-      - name: Build Docker image
+      # 7. Dang nhap GHCR
+      - name: Login to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # 8. Tao tag cho Docker Image
+      - name: Generate Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/hquan23/qlttnn-api
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short
+
+      # 9. Build Docker tren PR; push len GHCR khi push vao main
+      - name: Build and Push Docker Image
         uses: docker/build-push-action@v6
         with:
           context: Code_QLTTNN/API
           file: Code_QLTTNN/API/API/Dockerfile
-          push: false
-          tags: qlttnn-api:ci
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
