@@ -10,7 +10,7 @@ on:
     branches:
       - main
 
-# Cap quyen cho GitHub Actions
+# Cấp quyền cho GitHub Actions
 permissions:
   contents: read
   packages: write
@@ -19,35 +19,52 @@ jobs:
   build:
     name: Build and Test .NET 8
     runs-on: ubuntu-latest
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "Ci_TestOnly_2026_Str0ng!"
+          MSSQL_PID: Developer
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd="/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Ci_TestOnly_2026_Str0ng!' -C -Q 'SELECT 1' -b -o /dev/null"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=20
+          --health-start-period=20s
 
     steps:
-      # 1. Lay ma nguon
+      # 1. Lấy mã nguồn
       - name: Checkout source code
         uses: actions/checkout@v4
 
-      # 2. Cai .NET 8
+      # 2. Cài đặt .NET 8
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
 
-      # 3. Restore
+      # 3. Khôi phục các thư viện phụ thuộc
       - name: Restore dependencies
         run: dotnet restore Code_QLTTNN/API/BTL_27.sln
 
-      # 4. Build
+      # 4. Biên dịch toàn bộ dự án
       - name: Build solution
         run: dotnet build Code_QLTTNN/API/BTL_27.sln --configuration Release --no-restore
 
-      # 5. Test
+      # 5. Chạy các bài kiểm thử
       - name: Run tests
+        env:
+          QLTTNN_TEST_SQL_CONNECTION: "Server=localhost,1433;User Id=sa;Password=Ci_TestOnly_2026_Str0ng!;Encrypt=True;TrustServerCertificate=True"
         run: dotnet test Code_QLTTNN/API/BTL_27.sln --configuration Release --no-build
 
-      # 6. Docker Buildx
+      # 6. Thiết lập công cụ tạo ảnh Docker Buildx
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # 7. Dang nhap GHCR
+      # 7. Đăng nhập kho lưu trữ ảnh Docker của GitHub (GHCR)
       - name: Login to GitHub Container Registry
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v3
@@ -56,7 +73,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # 8. Tao tag cho Docker Image
+      # 8. Tạo nhãn phiên bản cho ảnh Docker
       - name: Generate Docker metadata
         id: meta
         uses: docker/metadata-action@v5
@@ -66,7 +83,7 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha,format=short
 
-      # 9. Build Docker tren PR; push len GHCR khi push vao main
+      # 9. Tạo ảnh Docker khi có yêu cầu hợp nhất; đẩy ảnh lên GHCR khi đẩy mã vào main
       - name: Build and Push Docker Image
         uses: docker/build-push-action@v6
         with:

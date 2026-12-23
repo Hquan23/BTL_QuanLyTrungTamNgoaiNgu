@@ -1,23 +1,22 @@
-﻿# See https://aka.ms/customizecontainer to learn how to customize your debug container and how Visual Studio uses this Dockerfile to build your images for faster debugging.
+﻿# Hướng dẫn tùy chỉnh môi trường Docker và cách Visual Studio sử dụng tệp này khi gỡ lỗi: https://aka.ms/customizecontainer
 
-# This stage is used when running from VS in fast mode (Default for Debug configuration)
-# Giai đoạn 1: Build project
+# Giai đoạn 1: Biên dịch và đóng gói ứng dụng
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 
-# Copy file project
+# Sao chép các tệp định nghĩa dự án
 COPY ["API/API.csproj", "API/"]
 COPY ["BLL/BLL.csproj", "BLL/"]
 COPY ["DAL/DAL.csproj", "DAL/"]
 COPY ["Model/Model.csproj", "Model/"]
 
-# Restore thư viện
+# Khôi phục các thư viện phụ thuộc
 RUN dotnet restore "API/API.csproj"
 
-# Copy source code
+# Sao chép toàn bộ mã nguồn
 COPY . .
 
-# Build và Publish API
+# Biên dịch và xuất bản API để triển khai
 WORKDIR /src/API
 RUN dotnet publish "API.csproj" -c Release -o /app/publish /p:UseAppHost=false
 

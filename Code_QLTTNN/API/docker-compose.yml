@@ -1,5 +1,5 @@
 services:
-  # 1. SQL Server - Database
+  # 1. SQL Server - Cơ sở dữ liệu
   db:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: qlttnn_db
@@ -13,7 +13,7 @@ services:
       - sqlserver_data:/var/opt/mssql
     restart: unless-stopped
 
-  # 2. Redis - Cache
+  # 2. Redis - Bộ nhớ đệm
   redis:
     image: redis:7-alpine
     container_name: qlttnn_redis
@@ -24,7 +24,7 @@ services:
     command: redis-server --appendonly yes
     restart: unless-stopped
 
-  # 3. MailHog - Test email
+  # 3. MailHog - Kiểm tra gửi và nhận email
   mailhog:
     image: mailhog/mailhog:v1.0.1
     container_name: qlttnn_mailhog
@@ -33,7 +33,7 @@ services:
       - "8025:8025"
     restart: unless-stopped
 
-  # 4. ASP.NET Core Web API
+  # 4. Máy chủ API ASP.NET Core
   api:
     build:
       context: .
@@ -48,6 +48,9 @@ services:
       Redis__ConnectionString: "redis:6379"
       Mail__Host: "mailhog"
       Mail__Port: "1025"
+      Mail__UseStartTls: "false"
+      PasswordReset__FrontendUrl: "${PASSWORD_RESET_FRONTEND_URL:-http://localhost:8080/reset-password.html}"
+      Jwt__SigningKey: "${JWT_SIGNING_KEY:-}"
     ports:
       - "8080:8080"
     depends_on:

@@ -1,30 +1,31 @@
 
-# Visual Studio
+# Tệp cấu hình của Visual Studio
 .vs/
 **/.vs/
 
-# Build output
+# Kết quả biên dịch và kiểm thử
 [Bb]in/
 [Oo]bj/
+[Tt]est[Rr]esults/
 
-# User-specific files
+# Tệp thiết lập riêng của người dùng
 *.user
 *.suo
 *.userosscache
 *.sln.docstates
 
-# Environment variables and secrets
+# Biến môi trường và thông tin bí mật
 .env
 .env.*
 !.env.example
 
-# Logs
+# Tệp nhật ký
 *.log
 
-# Temporary files
+# Tệp tạm thời
 *.tmp
 *.cache
 
-# OS files
+# Tệp do hệ điều hành tạo
 Thumbs.db
 .DS_Store

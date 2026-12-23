@@ -26,7 +26,7 @@ namespace API.Controllers
             });
         }
 
-        // Kiểm tra kết nối Database bằng Dapper
+        // Kiểm tra kết nối cơ sở dữ liệu bằng Dapper
         [HttpGet("database")]
         public IActionResult CheckDatabase()
         {
@@ -52,7 +52,7 @@ namespace API.Controllers
         [HttpGet("database-direct")]
         public IActionResult CheckDatabaseDirect()
         {
-            // Sửa Server cho đúng với SQL Server của bạn
+            // Điều chỉnh tên máy chủ cho phù hợp với SQL Server trên máy của bạn
             var cs = @"Server=LAPTOP-VC1MHS78\SQLEXPRESS;Database=TestDB;Trusted_Connection=True;TrustServerCertificate=True;";
             try
             {
