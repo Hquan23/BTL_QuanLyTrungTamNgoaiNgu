@@ -1,6 +1,6 @@
-using Model.Authentication;
+using Model;
 
-namespace BLL.Authentication;
+namespace BLL;
 
 public interface IAuthService
 {
@@ -17,7 +17,7 @@ public interface IAccessTokenService
 
 public interface IPasswordResetEmailSender
 {
-    Task SendAsync(string email, string resetUrl, DateTimeOffset expiresAt, CancellationToken cancellationToken);
+    Task SendAsync(string email, string resetUrl, DateTimeOffset ngayHetHan, CancellationToken cancellationToken);
 }
 
 public sealed class PasswordResetOptions

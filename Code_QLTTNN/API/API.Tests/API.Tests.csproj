@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="../API/API.csproj" />
     <None Include="../../../sql/SQLBTL27.sql" Link="Schema/SQLBTL27.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../sql/KhoiTaoQuanTriVien.sql" Link="Schema/KhoiTaoQuanTriVien.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../sql/migrations/20261223_Authentication.sql" Link="Schema/20261223_Authentication.sql" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
   </ItemGroup>

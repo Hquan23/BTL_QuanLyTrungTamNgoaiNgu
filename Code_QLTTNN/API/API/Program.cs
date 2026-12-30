@@ -3,7 +3,8 @@ using System.Threading.RateLimiting;
 using API.Authentication;
 using API.Infrastructure;
 using API.Services;
-using BLL.Authentication;
+using BLL;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,7 +12,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<IDatabaseHelper, DatabaseHelper>();
 builder.Services.AddApplicationAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddScoped<IPasswordResetEmailSender, SmtpPasswordResetEmailSender>();
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+    options.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider()));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddHealthChecks();
@@ -21,7 +23,7 @@ builder.Services.AddSwaggerGen(options =>
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT",
-        Description = "Dán accessToken trả về từ POST /api/auth/login."
+        Description = "Dán tokenTruyCap trả về từ POST /api/auth/login."
     });
     options.AddSecurityRequirement(new OpenApiSecurityRequirement
     {

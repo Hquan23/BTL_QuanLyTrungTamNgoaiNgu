@@ -1,11 +1,11 @@
 using System.Security.Cryptography;
 using System.Text;
-using BLL.Authentication;
-using DAL.Authentication;
+using BLL;
+using DAL;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
-using Model.Authentication;
+using Model;
 
 namespace API.Authentication;
 
@@ -54,21 +54,23 @@ public static class AuthenticationSetup
             {
                 OnTokenValidated = async context =>
                 {
-                    if (!long.TryParse(context.Principal?.FindFirst("sub")?.Value, out var id)
+                    if (!long.TryParse(context.Principal?.FindFirst("sub")?.Value, out var maTaiKhoan)
                         || !Guid.TryParse(context.Principal?.FindFirst("security_stamp")?.Value, out var stamp))
                     {
                         context.Fail("Thông tin phiên đăng nhập không hợp lệ.");
                         return;
                     }
                     var repository = context.HttpContext.RequestServices.GetRequiredService<IAccountRepository>();
-                    var account = await repository.FindByIdAsync(id, context.HttpContext.RequestAborted);
-                    if (account is null || !account.IsActive || account.IsDeleted || account.SecurityStamp != stamp
-                        || account.Role != context.Principal?.FindFirst("role")?.Value)
+                    var account = await repository.TimTheoMaTaiKhoanAsync(maTaiKhoan, context.HttpContext.RequestAborted);
+                    if (account is null || !account.DangHoatDong || account.DaXoa || account.SecurityStamp != stamp
+                        || account.KyHieuVaiTro != context.Principal?.FindFirst("role")?.Value)
                         context.Fail("Phiên đăng nhập đã hết hiệu lực.");
                 }
             };
         });
-        services.AddAuthorization();
+        services.DangKyQuyen();
+        services.AddScoped<QuanLyTaiKhoanService>();
+        services.AddScoped<PhamViLopHocRepository>();
         return services;
     }
 }

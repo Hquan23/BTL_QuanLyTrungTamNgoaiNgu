@@ -1,4 +1,4 @@
-using BLL.Authentication;
+using BLL;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
@@ -9,7 +9,7 @@ public sealed class SmtpPasswordResetEmailSender(
     IConfiguration configuration, IHostEnvironment environment, ILogger<SmtpPasswordResetEmailSender> logger)
     : IPasswordResetEmailSender
 {
-    public async Task SendAsync(string email, string resetUrl, DateTimeOffset expiresAt, CancellationToken cancellationToken)
+    public async Task SendAsync(string email, string resetUrl, DateTimeOffset ngayHetHan, CancellationToken cancellationToken)
     {
         using var message = new MimeMessage();
         message.From.Add(MailboxAddress.Parse(configuration["Mail:From"] ?? "no-reply@qlttnn.local"));
@@ -18,7 +18,7 @@ public sealed class SmtpPasswordResetEmailSender(
         message.Body = new TextPart("plain")
         {
             Text = $"Bạn vừa yêu cầu đặt lại mật khẩu. Mở liên kết sau để chọn mật khẩu mới:\n\n{resetUrl}\n\n" +
-                   $"Liên kết chỉ sử dụng một lần và hết hạn lúc {expiresAt:HH:mm dd/MM/yyyy} UTC.\n" +
+                   $"Liên kết chỉ sử dụng một lần và hết hạn lúc {ngayHetHan:HH:mm dd/MM/yyyy} UTC.\n" +
                    "Nếu bạn không yêu cầu thay đổi, hãy bỏ qua email này."
         };
         try

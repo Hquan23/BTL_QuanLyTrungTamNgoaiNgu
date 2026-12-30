@@ -27,29 +27,72 @@ Trong môi trường triển khai, bắt buộc cấu hình `Jwt__SigningKey` v�
 
 | API | Nội dung |
 | --- | --- |
-| `POST /api/auth/register` | Nhận `username`, `email`, `fullName`, `password`; tạo tài khoản và hồ sơ học viên trong cùng giao dịch. |
-| `POST /api/auth/login` | Nhận `username`, `password`; trả `accessToken`, `expiresAt`, `user`. |
-| `GET /api/auth/me` | Đọc thông tin tài khoản từ JWT hiện tại. |
+| `POST /api/auth/register` | Nhận `tenDangNhap`, `email`, `hoTen`, `matKhau`. Tạo tài khoản và hồ sơ học viên trong cùng giao dịch, trả `tokenTruyCap`, `ngayHetHan` và `taiKhoan`. |
+| `POST /api/auth/login` | Nhận `tenDangNhap` và `matKhau`. Trả `tokenTruyCap`, `ngayHetHan` và `taiKhoan`. |
+| `GET /api/auth/me` | Trả trực tiếp thông tin tài khoản của phiên hiện tại gồm `maTaiKhoan`, `tenDangNhap`, `email`, `hoTen` và `kyHieuVaiTro`. |
 | `POST /api/auth/logout` | Kết thúc toàn bộ phiên đăng nhập của tài khoản. |
-| `POST /api/auth/forgot-password` | Nhận `email`; gửi liên kết đặt lại mật khẩu nếu tài khoản hoạt động. |
-| `POST /api/auth/reset-password` | Nhận `token`, `newPassword`; đổi mật khẩu, kết thúc phiên cũ và vô hiệu các liên kết đặt lại trước đó. |
+| `POST /api/auth/forgot-password` | Nhận `email` và trả `thongBao`. Gửi liên kết đặt lại mật khẩu nếu tài khoản hoạt động. |
+| `POST /api/auth/reset-password` | Nhận `token` và `matKhauMoi`. Đổi mật khẩu, kết thúc phiên cũ, vô hiệu các liên kết đặt lại trước đó và trả `thongBao`. |
 
-Ví dụ đăng ký:
+Thuộc tính C# dùng tên cột SQL như `MaTaiKhoan` và `HoTen`. JSON dùng camelCase như `maTaiKhoan` và `hoTen`. Khi dữ liệu không hợp lệ, các khóa trong `errors` cũng dùng tên trường JSON. API chỉ lưu bản băm của mật khẩu vào `MatKhauMaHoa` và không trả trường này cho người dùng.
+
+Trong Postman, chọn **Body → raw → JSON** để gửi `Content-Type: application/json`. Dùng mẫu sau cho `POST /api/auth/register`.
 
 ```json
 {
-  "username": "hocvien01",
+  "tenDangNhap": "hocvien01",
   "email": "hocvien01@example.test",
-  "fullName": "Nguyễn Văn An",
-  "password": "MatKhauViDu_2026!"
+  "hoTen": "Nguyễn Văn An",
+  "matKhau": "MatKhauViDu_2026!"
+}
+```
+
+Sau khi đăng ký, gửi hai trường sau tới `POST /api/auth/login`.
+
+```json
+{
+  "tenDangNhap": "hocvien01",
+  "matKhau": "MatKhauViDu_2026!"
 }
 ```
 
 Tên đăng nhập dài 3–50 ký tự chữ/số hoặc `_ . -`; mật khẩu dài 12–128 ký tự. Email và tên đăng nhập được chuẩn hóa về chữ thường. Người tự đăng ký luôn nhận vai trò `STUDENT`; tạo tài khoản giáo viên/quản trị viên và phân quyền chức năng thuộc mục 3.2.
 
-Trong Swagger, gọi API đăng nhập rồi dán `accessToken` vào nút **Authorize**. Với công cụ HTTP khác, gửi tiêu đề yêu cầu `Authorization: Bearer <accessToken>`. Mã truy cập mặc định có hiệu lực 30 phút; API kiểm tra lại trạng thái và vai trò tài khoản ở mỗi yêu cầu đã xác thực.
+Trong Swagger, gọi API đăng nhập rồi dán giá trị `tokenTruyCap` vào nút **Authorize**. Với công cụ HTTP khác, gửi tiêu đề yêu cầu `Authorization: Bearer <tokenTruyCap>`. Mã truy cập mặc định có hiệu lực 30 phút. API kiểm tra lại trạng thái và vai trò tài khoản ở mỗi yêu cầu đã xác thực.
 
 API giới hạn tổng cộng 20 yêu cầu xác thực/phút/IP. Khi triển khai nhiều bản sao hoặc qua máy chủ chuyển tiếp yêu cầu (reverse proxy), cần cấu hình địa chỉ IP của máy chủ chuyển tiếp tin cậy và giới hạn phân tán phù hợp.
+
+## Phân quyền theo màn hình và hành động — mục 3.2
+
+Khi cài mới, tự đăng ký một tài khoản dành riêng cho quản trị viên. Trong SSMS, chọn cơ sở dữ liệu `QLTrungTamNgoaiNgu` và mở [tập lệnh khởi tạo quản trị viên](sql/KhoiTaoQuanTriVien.sql). Thay ba giá trị `NULL` ở đầu cửa sổ truy vấn bằng `maTaiKhoan`, `tenDangNhap` và `email` trong `taiKhoan` của phản hồi đăng ký. Đặt hai chuỗi trong dấu nháy đơn. Chạy một lần và đăng nhập lại. Nếu đã có quản trị viên, dùng tài khoản đó để tạo các tài khoản tiếp theo.
+
+Gửi JWT trong tiêu đề `Authorization`. API `GET /api/auth/quyen` trả `kyHieuVaiTro` và `manHinh`. Mỗi khóa của `manHinh` là tên màn hình, mỗi giá trị là danh sách hành động. Ví dụ, giáo viên có `LopHoc` với hai hành động `Xem` và `XemDanhSachHocVien`. API kiểm tra quyền ở mỗi yêu cầu.
+
+| API | Quyền truy cập |
+| --- | --- |
+| `GET /api/lop-hoc` | Quản trị viên xem tất cả lớp chưa xóa. Giáo viên xem lớp được phân công. Học viên xem lớp đã ghi danh ở trạng thái Đang học hoặc Hoàn thành. |
+| `GET /api/lop-hoc/{maLop}/hoc-vien` | Quản trị viên và giáo viên được phân công. Dùng khóa số `maLop`. |
+| `GET /api/tai-khoan/vai-tro` | Quản trị viên lấy ba vai trò `ADMIN`, `TEACHER`, `STUDENT`. |
+| `GET /api/tai-khoan?tuKhoa=an&trang=1&kichThuocTrang=20` | Quản trị viên tìm theo tên đăng nhập, họ tên hoặc email. Mỗi trang tối đa 100 tài khoản. |
+| `POST /api/tai-khoan` | Quản trị viên tạo tài khoản theo mẫu bên dưới. |
+| `PUT /api/tai-khoan/{maTaiKhoan}` | Quản trị viên cập nhật thông tin và vai trò bằng mẫu bên dưới, bỏ trường `matKhau`. |
+| `PATCH /api/tai-khoan/{maTaiKhoan}/trang-thai` | Quản trị viên gửi `{"dangHoatDong":false}` để khóa hoặc `{"dangHoatDong":true}` để mở khóa. |
+
+Ví dụ tạo giáo viên bằng `POST /api/tai-khoan`
+
+```json
+{
+  "tenDangNhap": "giaovien01",
+  "email": "giaovien01@example.test",
+  "hoTen": "Nguyễn An",
+  "kyHieuVaiTro": "TEACHER",
+  "matKhau": "MatKhauViDu_2026!"
+}
+```
+
+Giáo viên và học viên cần họ tên khi tạo tài khoản. Quản trị viên dùng tên đăng nhập làm tên hiển thị. Khi đổi vai trò, hệ thống giữ liên kết với hồ sơ cũ và tạo hồ sơ theo vai trò mới nếu chưa có. Khi cập nhật tài khoản hoặc đổi trạng thái, người dùng cần đăng nhập lại và các liên kết đặt lại mật khẩu cũ hết hiệu lực. Quản trị viên không thể tự khóa hoặc tự hạ quyền.
+
+API trả `401` khi thiếu JWT hoặc phiên đã hết hiệu lực, `403` khi vai trò không được thực hiện hành động và `404` khi giáo viên yêu cầu danh sách của lớp ngoài phạm vi được phân công.
 
 ## Email và Docker Compose
 
@@ -89,4 +132,4 @@ dotnet test Code_QLTTNN/API/BTL_27.sln --configuration Release
 
 Bộ kiểm thử tạo cơ sở dữ liệu riêng `QLTTNN_AuthTests_<guid>`, kiểm tra các tập lệnh khởi tạo, cập nhật cấu trúc và các API rồi xóa cơ sở dữ liệu riêng đó. Nếu không cấu hình biến này, các bài kiểm thử SQL được đánh dấu bỏ qua. GitHub Actions đã cấu hình SQL Server riêng để chạy đầy đủ các bài kiểm thử.
 
-Quy trình `.github/workflows/ci.yml` khôi phục thư viện, biên dịch với cấu hình `Release` và chạy kiểm thử khi đẩy mã hoặc tạo yêu cầu hợp nhất vào nhánh `main`; tạo ảnh Docker ở cả hai sự kiện và chỉ đẩy ảnh lên GHCR khi đẩy mã vào `main`. Phần đăng nhập và đặt lại mật khẩu được triển khai trong mục 3.1; màn hình AngularJS/trình đơn theo vai trò (3.3) và phân quyền nghiệp vụ (3.2) là các đầu việc tiếp theo.
+Quy trình `.github/workflows/ci.yml` khôi phục thư viện, biên dịch với cấu hình `Release` và chạy kiểm thử khi đẩy mã hoặc tạo yêu cầu hợp nhất vào nhánh `main`. Quy trình tạo ảnh Docker ở cả hai sự kiện và chỉ đẩy ảnh lên GHCR khi đẩy mã vào `main`. Bước tiếp theo là giao diện AngularJS và trình đơn theo vai trò (3.3).

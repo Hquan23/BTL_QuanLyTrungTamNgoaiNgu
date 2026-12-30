@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace API.Tests;
 
@@ -14,15 +15,18 @@ public sealed class HttpContractTests
     }
 
     [Theory]
-    [InlineData("invalid space", "valid@example.test", "valid-password-2026")]
-    [InlineData("valid_name", "invalid-email", "valid-password-2026")]
-    [InlineData("valid_name", "valid@example.test", "short")]
-    public async Task Registration_validates_input_before_accessing_database(string username, string email, string password)
+    [InlineData("invalid space", "valid@example.test", "valid-password-2026", "tenDangNhap")]
+    [InlineData("valid_name", "invalid-email", "valid-password-2026", "email")]
+    [InlineData("valid_name", "valid@example.test", "short", "matKhau")]
+    public async Task Registration_validates_input_before_accessing_database(
+        string tenDangNhap, string email, string matKhau, string truongLoi)
     {
         await using var factory = new AuthApiFactory();
         using var client = factory.CreateClient();
-        var response = await client.PostAsJsonAsync("/api/auth/register", new { username, email, password, fullName = "Học Viên" });
+        var response = await client.PostAsJsonAsync("/api/auth/register", new { tenDangNhap, email, matKhau, hoTen = "Học Viên" });
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(truongLoi, Assert.Single(body.GetProperty("errors").EnumerateObject()).Name);
     }
 
     [Fact]

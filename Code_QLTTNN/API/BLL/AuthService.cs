@@ -1,10 +1,10 @@
 using System.Security.Cryptography;
 using System.Text;
-using DAL.Authentication;
+using DAL;
 using Microsoft.AspNetCore.Identity;
-using Model.Authentication;
+using Model;
 
-namespace BLL.Authentication;
+namespace BLL;
 
 public sealed class AuthService(
     IAccountRepository accounts,
@@ -22,29 +22,29 @@ public sealed class AuthService(
     {
         var account = new UserAccount
         {
-            Username = Normalize(request.Username),
+            TenDangNhap = Normalize(request.TenDangNhap),
             Email = Normalize(request.Email),
-            FullName = request.FullName.Trim(),
-            Role = RoleNames.Student
+            HoTen = request.HoTen.Trim(),
+            KyHieuVaiTro = RoleNames.Student
         };
-        account.PasswordHash = passwordHasher.HashPassword(account, request.Password);
-        var created = await accounts.CreateStudentAsync(account, cancellationToken)
+        account = account with { MatKhauMaHoa = passwordHasher.HashPassword(account, request.MatKhau) };
+        var created = await accounts.TaoTaiKhoanAsync(account, cancellationToken)
             ?? throw new AuthException(409, "Tên đăng nhập hoặc email đã được sử dụng.");
         return accessTokens.Create(created);
     }
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
     {
-        var account = await accounts.FindByUsernameAsync(Normalize(request.Username), cancellationToken);
+        var account = await accounts.TimTheoTenDangNhapAsync(Normalize(request.TenDangNhap), cancellationToken);
         var result = passwordHasher.VerifyHashedPassword(account ?? DummyAccount,
-            account?.PasswordHash ?? DummyPasswordHash, request.Password);
-        if (account is null || !account.IsActive || account.IsDeleted || result == PasswordVerificationResult.Failed)
+            account?.MatKhauMaHoa ?? DummyPasswordHash, request.MatKhau);
+        if (account is null || !account.DangHoatDong || account.DaXoa || result == PasswordVerificationResult.Failed)
             throw new AuthException(401, "Thông tin đăng nhập không hợp lệ hoặc tài khoản đã bị khóa.");
 
         if (result == PasswordVerificationResult.SuccessRehashNeeded)
         {
-            var updated = await accounts.UpdatePasswordHashAsync(account.Id, account.PasswordHash,
-                passwordHasher.HashPassword(account, request.Password), cancellationToken);
+            var updated = await accounts.CapNhatMatKhauMaHoaAsync(account.MaTaiKhoan, account.MatKhauMaHoa,
+                passwordHasher.HashPassword(account, request.MatKhau), cancellationToken);
             if (!updated)
                 throw new AuthException(401, "Thông tin tài khoản vừa thay đổi. Vui lòng đăng nhập lại.");
         }
@@ -53,21 +53,21 @@ public sealed class AuthService(
 
     public async Task ForgotPasswordAsync(string email, CancellationToken cancellationToken)
     {
-        var account = await accounts.FindByEmailAsync(Normalize(email), cancellationToken);
-        if (account is null || !account.IsActive || account.IsDeleted)
+        var account = await accounts.TimTheoEmailAsync(Normalize(email), cancellationToken);
+        if (account is null || !account.DangHoatDong || account.DaXoa)
             return;
 
         var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
             .TrimEnd('=').Replace('+', '-').Replace('/', '_');
-        var expiresAt = timeProvider.GetUtcNow().AddMinutes(resetOptions.TokenLifetimeMinutes);
-        if (await accounts.SaveResetTokenAsync(account.Id, account.SecurityStamp, HashToken(token), expiresAt, cancellationToken))
-            await emailSender.SendAsync(account.Email, resetOptions.FrontendUrl + "#token=" + token, expiresAt, cancellationToken);
+        var ngayHetHan = timeProvider.GetUtcNow().AddMinutes(resetOptions.TokenLifetimeMinutes);
+        if (await accounts.LuuTokenDatLaiMatKhauAsync(account.MaTaiKhoan, account.SecurityStamp, HashToken(token), ngayHetHan, cancellationToken))
+            await emailSender.SendAsync(account.Email, resetOptions.FrontendUrl + "#token=" + token, ngayHetHan, cancellationToken);
     }
 
     public async Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken)
     {
-        var passwordHash = passwordHasher.HashPassword(new UserAccount(), request.NewPassword);
-        if (!await accounts.ResetPasswordAsync(HashToken(request.Token), passwordHash, timeProvider.GetUtcNow(), cancellationToken))
+        var matKhauMaHoa = passwordHasher.HashPassword(new UserAccount(), request.MatKhauMoi);
+        if (!await accounts.DatLaiMatKhauAsync(HashToken(request.Token), matKhauMaHoa, timeProvider.GetUtcNow(), cancellationToken))
             throw new AuthException(400, "Liên kết đặt lại mật khẩu không hợp lệ, đã hết hạn hoặc đã được sử dụng.");
     }
 

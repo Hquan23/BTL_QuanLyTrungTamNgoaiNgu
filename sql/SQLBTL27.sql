@@ -3,7 +3,7 @@
     Đề tài : Bài tập lớn 27 - Quản lý trung tâm ngoại ngữ
     Hệ QTCSDL: Microsoft SQL Server
     Phiên bản: SQL Server 2019+
-    GhiChu    : Script khởi tạo cấu trúc và dữ liệu vai trò ban đầu.
+    Ghi chú   : Tập lệnh khởi tạo cấu trúc và dữ liệu vai trò ban đầu.
               Mật khẩu và tài khoản mẫu không được tạo trong tập lệnh này.
 */
 
@@ -330,7 +330,7 @@ CREATE TABLE dbo.ChungChi
 GO
 
 /* =========================================================
-   8. AUDIT LOG
+   8. NHẬT KÝ HỆ THỐNG
    ========================================================= */
 
 CREATE TABLE dbo.NhatKyHeThong
@@ -362,7 +362,7 @@ VALUES
 GO
 
 /* =========================================================
-   10. VIEW PHỤC VỤ BÁO CÁO CƠ BẢN
+   10. KHUNG NHÌN PHỤC VỤ BÁO CÁO CƠ BẢN
    ========================================================= */
 
 CREATE VIEW dbo.vw_SiSoLopHoc

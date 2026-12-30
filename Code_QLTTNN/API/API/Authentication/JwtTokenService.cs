@@ -1,8 +1,8 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Text;
-using BLL.Authentication;
+using BLL;
 using Microsoft.IdentityModel.Tokens;
-using Model.Authentication;
+using Model;
 
 namespace API.Authentication;
 
@@ -19,20 +19,20 @@ public sealed class JwtTokenService(JwtOptions options, TimeProvider timeProvide
     public AuthResponse Create(UserAccount account)
     {
         var now = timeProvider.GetUtcNow();
-        var expiresAt = now.AddMinutes(options.AccessTokenMinutes);
+        var ngayHetHan = now.AddMinutes(options.AccessTokenMinutes);
         var token = new JwtSecurityToken(
             issuer: options.Issuer, audience: options.Audience,
             claims:
             [
-                new(JwtRegisteredClaimNames.Sub, account.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                new(JwtRegisteredClaimNames.UniqueName, account.Username),
+                new(JwtRegisteredClaimNames.Sub, account.MaTaiKhoan.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                new(JwtRegisteredClaimNames.UniqueName, account.TenDangNhap),
                 new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-                new("role", account.Role),
+                new("role", account.KyHieuVaiTro),
                 new("security_stamp", account.SecurityStamp.ToString())
             ],
-            notBefore: now.UtcDateTime, expires: expiresAt.UtcDateTime,
+            notBefore: now.UtcDateTime, expires: ngayHetHan.UtcDateTime,
             signingCredentials: new SigningCredentials(
                 new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.SigningKey)), SecurityAlgorithms.HmacSha256));
-        return new AuthResponse(new JwtSecurityTokenHandler().WriteToken(token), expiresAt, account.ToUserInfo());
+        return new AuthResponse(new JwtSecurityTokenHandler().WriteToken(token), ngayHetHan, account.ToUserInfo());
     }
 }

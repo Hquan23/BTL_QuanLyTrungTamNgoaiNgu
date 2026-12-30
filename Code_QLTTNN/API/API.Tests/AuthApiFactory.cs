@@ -1,4 +1,4 @@
-using BLL.Authentication;
+using BLL;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -19,7 +19,7 @@ public sealed class CapturedEmails : IPasswordResetEmailSender
 {
     public List<(string Email, string Url)> Messages { get; } = [];
     public string LastToken => Messages[^1].Url.Split("#token=", StringSplitOptions.None)[1];
-    public Task SendAsync(string email, string resetUrl, DateTimeOffset expiresAt, CancellationToken cancellationToken)
+    public Task SendAsync(string email, string resetUrl, DateTimeOffset ngayHetHan, CancellationToken cancellationToken)
     {
         Messages.Add((email, resetUrl));
         return Task.CompletedTask;
